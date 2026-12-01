@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { castTotal, entryKind, listedSeasons, matchesTerms, newFilm, normalizeRole, searchTerms, SORTS, sortFilms, useLocalStorage } from '../utils.js'
 import { useI18n } from '../i18n.jsx'
 import FilmCard from './FilmCard.jsx'
+import FilmGrid from './FilmGrid.jsx'
 import { KindChecks, SearchBox } from './ListControls.jsx'
 
-export default function UniverseDetail({ universe, films, onChange, onDelete, onBack, onOpenFilm, onCreateFilm, onUpdateFilm }) {
+export default function UniverseDetail({ universe, films, onChange, onDelete, onBack, onOpenFilm, onCreateFilm, onUpdateFilm, onPatchEntries }) {
   const { t, money, lang } = useI18n()
   const [tab, setTab] = useState('details')
   const [newTitle, setNewTitle] = useState('')
@@ -155,20 +156,25 @@ export default function UniverseDetail({ universe, films, onChange, onDelete, on
                 </select>
               </div>
               <KindChecks kinds={kinds} onToggle={toggleKind} />
+              {sort !== 'release' && visible.length > 1 && <p className="muted small reorder-hint">{t('reorder_hint')}</p>}
 
               {visible.length === 0 ? (
                 <div className="empty"><p>{t('films_empty')}</p></div>
               ) : (
-                <div className="film-grid">
-                  {visible.map((f) => (
-                    <div key={f.id} className="card-with-action">
+                <FilmGrid
+                  items={visible}
+                  allEntries={[...films, ...listedSeasons(films)]}
+                  reorderable={sort === 'release'}
+                  onPatch={onPatchEntries}
+                  renderCard={(f) => (
+                    <div className="card-with-action">
                       <FilmCard film={f} onOpen={onOpenFilm} />
                       {!f.seasonOf && (
                         <button className="link small" onClick={() => onUpdateFilm(f.id, { universeId: null })}>{t('u_remove_film')}</button>
                       )}
                     </div>
-                  ))}
-                </div>
+                  )}
+                />
               )}
             </>
           )}

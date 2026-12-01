@@ -373,7 +373,7 @@ export default function CastEditor({ film, films = [], onChange }) {
         <h2>{t('actors')}</h2>
         <div className="inline">
           {film.actors.length > 1 && (
-            <select className="sort-select" value={actorSort} onChange={(e) => setActorSort(e.target.value)} aria-label={t('sort_label')}>
+            <select className="sort-select" value={actorSort} onChange={(e) => setActorSort(e.target.value)} aria-label={t('actor_sort_label')}>
               {Object.keys(SORTS).map((k) => <option key={k} value={k}>{t(`sort_${k}`)}</option>)}
             </select>
           )}

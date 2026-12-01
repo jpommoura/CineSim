@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { entryKind, listedSeasons, matchesTerms, newFilm, parseMoney, searchTerms, SORTS, sortFilms, useLocalStorage } from '../utils.js'
 import { useI18n } from '../i18n.jsx'
 import FilmCard from './FilmCard.jsx'
+import FilmGrid from './FilmGrid.jsx'
 import { KindChecks, SearchBox } from './ListControls.jsx'
 
-export default function FilmList({ films, universes, onCreate, onOpen }) {
+export default function FilmList({ films, universes, onCreate, onOpen, onPatchEntries }) {
   const { t, lang } = useI18n()
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
@@ -94,6 +95,7 @@ export default function FilmList({ films, universes, onCreate, onOpen }) {
       </div>
 
       <KindChecks kinds={kinds} onToggle={toggleKind} />
+      {sort !== 'release' && visible.length > 1 && <p className="muted small reorder-hint">{t('reorder_hint')}</p>}
 
       {visible.length === 0 ? (
         <div className="empty">
@@ -101,11 +103,13 @@ export default function FilmList({ films, universes, onCreate, onOpen }) {
           <p className="muted">{t('films_empty_sub')}</p>
         </div>
       ) : (
-        <div className="film-grid">
-          {visible.map((f) => (
-            <FilmCard key={f.id} film={f} universeName={universeName(f.universeId)} onOpen={onOpen} />
-          ))}
-        </div>
+        <FilmGrid
+          items={visible}
+          allEntries={[...films, ...listedSeasons(films)]}
+          reorderable={sort === 'release'}
+          onPatch={onPatchEntries}
+          renderCard={(f) => <FilmCard film={f} universeName={universeName(f.universeId)} onOpen={onOpen} />}
+        />
       )}
     </section>
   )

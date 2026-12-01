@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { buildBackup, downloadJSON, formatMoney, mergeById, normalizeFilm, parseBackup, useLocalStorage } from './utils.js'
+import { applyEntryPatches, buildBackup, downloadJSON, formatMoney, mergeById, normalizeFilm, parseBackup, useLocalStorage } from './utils.js'
 import { I18nContext, LANGS, translate } from './i18n.jsx'
 import FilmList from './components/FilmList.jsx'
 import FilmEditor from './components/FilmEditor.jsx'
@@ -75,6 +75,8 @@ export default function App() {
     setFilms((prev) =>
       prev.map((f) => (f.id === id ? (typeof patch === 'function' ? patch(f) : { ...f, ...patch }) : f))
     )
+  // Reordenação/ano vindos do arrasto na lista (filmes, séries e temporadas)
+  const patchEntries = (patches) => setFilms((prev) => applyEntryPatches(prev, patches))
   const createFilm = (film) => { setFilms((prev) => [film, ...prev]); go(`/film/${film.id}`) }
   const { toast, showUndo, undo, dismiss } = useUndoState()
 
@@ -145,6 +147,7 @@ export default function App() {
         onOpenFilm={(id, tab) => go(`/film/${id}${tab ? `/${tab}` : ''}`)}
         onCreateFilm={createFilm}
         onUpdateFilm={updateFilm}
+        onPatchEntries={patchEntries}
       />
     )
   } else if (isHome) {
@@ -162,7 +165,7 @@ export default function App() {
           </div>
         </div>
         {homeTab === 'films' ? (
-          <FilmList films={films} universes={universes} onCreate={createFilm} onOpen={(id, tab) => go(`/film/${id}${tab ? `/${tab}` : ''}`)} />
+          <FilmList films={films} universes={universes} onCreate={createFilm} onPatchEntries={patchEntries} onOpen={(id, tab) => go(`/film/${id}${tab ? `/${tab}` : ''}`)} />
         ) : (
           <UniverseManager universes={universes} films={films} setUniverses={setUniverses} onOpen={(id) => go(`/universe/${id}`)} />
         )}

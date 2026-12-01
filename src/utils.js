@@ -167,6 +167,7 @@ export const listedSeasons = (films) =>
         title: s.title || f.title,
         releaseYear: s.releaseYear ?? f.releaseYear,
         storyOrder: s.storyOrder ?? f.storyOrder,
+        manualOrder: s.manualOrder ?? null, // posição manual dentro do ano (própria da temporada)
         budget: s.budget ?? null,
         synopsis: s.synopsis || f.synopsis,
         description: s.description || f.description,
@@ -310,10 +311,60 @@ const byNum = (key) => (a, b) => {
 
 export const SORTS = ['created', 'title', 'release', 'story']
 
+// Lançamento: ano (sem ano vai pro fim) → ordem manual dentro do ano → cronologia → data de criação
+export const compareRelease = (a, b) => {
+  const ya = a.releaseYear ?? null
+  const yb = b.releaseYear ?? null
+  if (ya !== yb) {
+    if (ya === null) return 1
+    if (yb === null) return -1
+    return ya - yb
+  }
+  const ma = a.manualOrder ?? null
+  const mb = b.manualOrder ?? null
+  if (ma !== null && mb !== null && ma !== mb) return ma - mb
+  if (ma !== null && mb === null) return -1
+  if (mb !== null && ma === null) return 1
+  return byNum('storyOrder')(a, b)
+}
+
+export const sameYear = (a, b) => (a ?? null) === (b ?? null)
+
+// Coloca `entry` no ano `year`, logo depois de prevId (ou antes de nextId), e renumera o ano todo.
+// Considera TODAS as obras (não só as filtradas na tela). Retorna [{ entry, patch }].
+export const placeInYear = (entries, entry, year, prevId, nextId) => {
+  const group = entries.filter((e) => e.id !== entry.id && sameYear(e.releaseYear, year)).sort(compareRelease)
+  const p = group.findIndex((e) => e.id === prevId)
+  const n = group.findIndex((e) => e.id === nextId)
+  const idx = p >= 0 ? p + 1 : n >= 0 ? n : group.length
+  group.splice(idx, 0, entry)
+  return group.map((e, i) => {
+    const patch = { manualOrder: i }
+    if (e.id === entry.id && !sameYear(entry.releaseYear, year)) patch.releaseYear = year ?? null
+    return { entry: e, patch }
+  })
+}
+
+// Aplica patches em filmes/séries; patch de temporada vai pra film.seasons[n]
+export const applyEntryPatches = (films, patches) =>
+  films.map((f) => {
+    let out = f
+    patches.forEach(({ entry, patch }) => {
+      if (entry.seasonOf === f.id) {
+        const n = entry.seasonNumber
+        const seasons = out.seasons || {}
+        out = { ...out, seasons: { ...seasons, [n]: { ...(seasons[n] || {}), ...patch } } }
+      } else if (!entry.seasonOf && entry.id === f.id) {
+        out = { ...out, ...patch }
+      }
+    })
+    return out
+  })
+
 export const sortFilms = (list, mode, lang = 'en') => {
   const arr = [...list]
   if (mode === 'title') return arr.sort((a, b) => a.title.localeCompare(b.title, lang))
-  if (mode === 'release') return arr.sort(byNum('releaseYear'))
+  if (mode === 'release') return arr.sort(compareRelease)
   if (mode === 'story') return arr.sort(byNum('storyOrder'))
   return arr.sort((a, b) => b.createdAt - a.createdAt)
 }
