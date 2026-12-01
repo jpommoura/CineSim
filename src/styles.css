@@ -454,6 +454,7 @@ body.char-drag-active, body.char-drag-active * { cursor: grabbing !important; us
 .film-card-wrap > .film-card, .film-card-wrap > .card-with-action { flex: 1; }
 .film-card-wrap.drag-placeholder { border: 2px dashed var(--accent); border-radius: var(--radius); }
 .film-card-wrap.drag-placeholder > * { visibility: hidden; }
-.film-card-wrap.drag-ghost { border: 0; box-shadow: none; }
+/* o .film-card-wrap (position: relative) vinha depois e anulava o position: fixed da cópia que segue o mouse */
+.film-card-wrap.drag-ghost { position: fixed; z-index: 100; border: 0; box-shadow: none; pointer-events: none; }
 .film-card-wrap.drag-ghost .film-card { border-color: var(--accent); box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45); }
 .reorder-hint { margin: -0.8rem 0 1rem; }
